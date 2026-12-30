@@ -1,4 +1,5 @@
 import mysql from "mysql2/promise";
+import schemaComments from "./schema-comments.json" with { type: "json" };
 import { createHash, randomBytes } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 export const hash = (value) => createHash("sha256").update(value).digest("hex");
@@ -87,6 +88,13 @@ export class Store {
   }
   async init() {
     for (const sql of migrations) await this.pool.query(sql);
+    await this.pool.query(
+      "CREATE TABLE IF NOT EXISTS app_schema_comments (id TINYINT UNSIGNED PRIMARY KEY, document JSON NOT NULL) ENGINE=InnoDB COMMENT='English schema annotations published by this application'",
+    );
+    await this.pool.execute(
+      "INSERT INTO app_schema_comments (id, document) VALUES (1, CAST(? AS JSON)) AS incoming ON DUPLICATE KEY UPDATE document = incoming.document",
+      [JSON.stringify(schemaComments)],
+    );
   }
   async query(sql, args = [], db = this.pool) {
     const [rows] = await db.query(sql, args);

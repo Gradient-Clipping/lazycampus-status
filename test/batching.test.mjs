@@ -20,7 +20,9 @@ test(
     const store = new Store(config.db);
     await store.init();
     const prefix = "batch-" + randomUUID().slice(0, 8);
-    const start = new Date("2026-09-12T00:00:00Z");
+    // Keep the fixture within the snapshot's rolling 91-day history.
+    const start = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    start.setUTCHours(0, 0, 0, 0);
     const specs = Array.from({ length: 53 }, (_, index) => ({
       id: `${prefix}-${String(index).padStart(3, "0")}`,
       name: "Batched component " + index,
